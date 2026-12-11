@@ -1,5 +1,7 @@
 #![allow(dead_code)]
 
+use std::{fmt::Debug, hash::Hash};
+
 use crate::{array3d::Array3D, blitz_data::PrimitiveType,
   layout::Layout, layout_util::LayoutUtil, literal::{Literal /*LiteralSlice*/},
   primitive_util::native_to_primitive_type, shape_util::ShapeUtil};
@@ -137,7 +139,7 @@ impl LiteralUtil {
 
   pub fn craete_from_array_with_layout<NativeT>(
     values: &Array3D<NativeT>, layout: &Layout) -> Literal
-    where NativeT: Clone + Default + PartialEq
+    where NativeT: Debug + Clone + Default + PartialEq + Eq + Hash + ToString
   {
     let _literal = ShapeUtil::make_shape_with_dense_layout(
       &native_to_primitive_type(&NativeT::default()),

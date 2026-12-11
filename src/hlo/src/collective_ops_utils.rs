@@ -795,3 +795,32 @@ pub fn is_or_has_collective_with_channel_id(
   }
   None
 }
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn test_to_string() {
+    assert_eq!(collective_op_group_mode_to_string(&CollectiveOpGroupMode::CrossReplica),
+      "cross_replica".to_string());
+    assert_eq!(collective_op_group_mode_to_string(&CollectiveOpGroupMode::CrossPartition),
+      "cross_partition".to_string());
+    assert_eq!(collective_op_group_mode_to_string(&CollectiveOpGroupMode::CrossReplicaAndPartition),
+      "cross_replica_and_partition".to_string());
+    assert_eq!(collective_op_group_mode_to_string(&CollectiveOpGroupMode::FlattenedID),
+      "flattened_id".to_string());
+  }
+
+  #[test]
+  fn test_from_string() {
+    assert_eq!(string_to_collective_op_group_mode("cross_replica".to_string()),
+      Ok(CollectiveOpGroupMode::CrossReplica));
+    assert_eq!(string_to_collective_op_group_mode("cross_partition".to_string()),
+      Ok(CollectiveOpGroupMode::CrossPartition));
+    assert_eq!(string_to_collective_op_group_mode("cross_replica_and_partition".to_string()),
+      Ok(CollectiveOpGroupMode::CrossReplicaAndPartition));
+    assert_eq!(string_to_collective_op_group_mode("flattened_id".to_string()),
+      Ok(CollectiveOpGroupMode::FlattenedID));
+  }
+}

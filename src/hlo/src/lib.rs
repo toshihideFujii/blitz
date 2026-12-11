@@ -30,4 +30,5 @@ pub mod hlo_schdule;
 pub mod hlo_sharding;
 pub mod hlo_value;
 pub mod name_uniquer;
+pub mod stack_frame;
 pub mod tile_assignment;

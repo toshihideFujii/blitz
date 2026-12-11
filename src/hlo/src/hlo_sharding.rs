@@ -275,7 +275,7 @@ impl HloSharding {
         group_size, &mut new_reshape_dims, &mut new_transpose_perm)
       {
         let tile = TileAssignment::new_from_vecs(
-          iota.dims(), &new_reshape_dims, &new_transpose_perm);
+          &iota.dims(), &new_reshape_dims, &new_transpose_perm);
         return HloSharding::new_from_tile_assignment(
           tile, true, metadata);
       }

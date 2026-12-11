@@ -2610,6 +2610,10 @@ impl HloInstruction {
     self.unique_indices()
   }
 
+  pub fn original_value(&self) -> &OriginalValue {
+    &self.original_value
+  }
+
   pub fn set_original_value(&mut self, original_value: OriginalValue) {
     self.original_value = original_value;
   }

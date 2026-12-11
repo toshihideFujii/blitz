@@ -1,5 +1,4 @@
 use std::{any::Any, fmt::Debug, hash::Hash};
-
 use crate::permutation_util::is_identity_permutation;
 
 
@@ -141,6 +140,7 @@ impl<T> Array<T>
 
   // Fills the array with sequentially increasing values.
   pub fn fill_iota(&mut self, value: T) where T: 'static {
+    /*
     let mut original = value.clone();
     for i in 0..self.values.len() {
       self.values[i] = original.clone();
@@ -154,6 +154,26 @@ impl<T> Array<T>
       } else if original_any.downcast_mut::<f64>().is_some() {
         let value_f64 = original_any.downcast_mut::<f64>().unwrap();
         *value_f64 += 1.0;
+      }
+    }
+    */
+    let mut original = value.clone();
+    let original_any: &mut dyn Any = &mut original;
+    if original_any.downcast_ref::<i32>().is_some() {
+      let value_i32 = original_any.downcast_mut::<i32>().unwrap();
+      for v in &mut self.values {
+        let v_any: &mut dyn Any = v;
+        let v_i32 = v_any.downcast_mut::<i32>().unwrap();
+        *v_i32 = *value_i32;
+        *value_i32 += 1;
+      }
+    } else if original_any.downcast_ref::<i64>().is_some() {
+      let value_i64 = original_any.downcast_mut::<i64>().unwrap();
+      for v in &mut self.values {
+        let v_any: &mut dyn Any = v;
+        let v_i64 = v_any.downcast_mut::<i64>().unwrap();
+        *v_i64 = *value_i64;
+        *value_i64 += 1;
       }
     }
   }
@@ -420,7 +440,7 @@ impl<T> Array<T>
   pub fn transpose_dimensions(&mut self, permutation: &Vec<i64>) {
     assert_eq!(self.sizes.len(), permutation.len());
     if is_identity_permutation(permutation) {
-      return;
+      return; // Nothing to permute.
     }
     let mut permuted_dims = vec![0; permutation.len()];
     for i in 0..permutation.len() {
@@ -467,7 +487,7 @@ impl<T> Array<T>
     }
     let num_dims = self.sizes.len();
     let mut strides = vec![0; num_dims];
-    strides[num_dims - 1] = 1;
+    strides[num_dims-1] = 1;
     for k in (1..=num_dims-1).rev() {
       strides[k-1] = strides[k] * permuted.dim(k);
     }
@@ -487,9 +507,11 @@ impl<T> Array<T>
     let mut dst_value_index_stack = vec![0; num_dims];
     let mut src_indexes = vec![0; num_dims];
     let src_value_index_end = num_array_elements - 1;
-    let mut dst_value_index;
+    let mut dst_value_index = 0;
     let mut src_value_index = 0;
     loop {
+      permuted.values[dst_value_index as usize] =
+        self.values[src_value_index].clone();
       if src_value_index == src_value_index_end {
         break;
       }

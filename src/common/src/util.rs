@@ -17,7 +17,7 @@ pub fn make_no_padding_config(_rank: i64) -> PaddingConfig {
 pub fn product(xs: &Vec<i64>) -> i64 {
   let mut result = 1;
   for i in xs {
-    result = result * i;
+      result = result * (*i);
   }
   result
 }

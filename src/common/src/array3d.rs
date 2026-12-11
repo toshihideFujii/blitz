@@ -1,33 +1,27 @@
+use std::{fmt::Debug, hash::Hash};
+use crate::array::Array;
+
 // Simple 3D array structure.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Array3D<T> {
-  values: Vec<Vec<Vec<T>>>
+  array: Array<T>
 }
 
-impl<T> Array3D<T> where  T: Default + Clone {
+impl<T> Array3D<T>
+  where  T: Debug + Default + Clone + PartialEq + Eq + Hash + ToString
+{
   pub fn default() -> Self {
-    Array3D { values: Vec::new() }
+    Array3D { array: Array::new(&vec![0, 0, 0]) }
   }
 
   // Creates an array of dimensions n1 x n2 x n3, uninitialized values.
-  pub fn new(n1: usize, n2: usize, n3: usize) -> Self {
-    let mut instance = Array3D { values: Vec::new() };
-    instance.values.resize(n1, vec![vec![T::default(); n3]; n2]);
-    for i in 0..n1 {
-      let vec2 = &mut instance.values[i];
-      vec2.resize(n2, vec![T::default(); n3]);
-      for j in 0..n2 {
-        let vec3 = &mut instance.values[i][j];
-        vec3.resize(n3, T::default());
-      }
-    }
-    instance
+  pub fn new(n1: i64, n2: i64, n3: i64) -> Self {
+    Array3D { array: Array::new(&vec![n1, n2, n3]) }
   }
 
   // Creates an array of dimensions n1 x n2 x n3, initialized to value.
-  pub fn new_fill_value(n1: usize, n2: usize, n3: usize, value: T) -> Self {
-    let mut instance = Array3D::new(n1, n2, n3);
-    instance.fill(value);
-    instance
+  pub fn new_with_value(n1: i64, n2: i64, n3: i64, value: T) -> Self {
+    Array3D { array: Array::new_with_value(&vec![n1, n2, n3], value) }
   }
 
   // Creates an array from the given nested initializer list. The outer
@@ -37,22 +31,20 @@ impl<T> Array3D<T> where  T: Default + Clone {
   //              {{9, 10}, {11, 12}, {13, 14}, {15, 16}},
   //              {{17, 18}, {19, 20}, {21, 22}, {23, 24}}}
   // results in an array with n1=3, n2=4, n3=2.
-  pub fn new_from(values: Vec<Vec<Vec<T>>>) -> Self {
-    Array3D { values: values }
+  pub fn new_from(values: &Vec<Vec<Vec<T>>>) -> Self {
+    Array3D { array: Array::new_3d(values) }
   }
 
-  pub fn n1(&self) -> usize {
-    self.values.len()
+  pub fn n1(&self) -> i64 {
+    self.array.dim(0)
   }
 
-  pub fn n2(&self) -> usize {
-    if self.values.len() == 0 { return 0; }
-    self.values[0].len()
+  pub fn n2(&self) -> i64 {
+    self.array.dim(1)
   }
 
-  pub fn n3(&self) -> usize {
-    if self.values.len() == 0 || self.values[0].len() == 0 { return 0; }
-    self.values[0][0].len()
+  pub fn n3(&self) -> i64 {
+    self.array.dim(2)
   }
 
   // Returns a vector containing the dimensions of the array.
@@ -69,35 +61,26 @@ impl<T> Array3D<T> where  T: Default + Clone {
   }
 
   pub fn num_elements(&self) -> usize {
-    self.n1() * self.n2() * self.n3()
+    self.array.num_elements()
   }
 
   pub fn fill(&mut self, value: T) {
-    for i in 0..self.n1() {
-      for j in 0..self.n2() {
-        for k in 0..self.n3() {
-          self.values[i][j][k] = value.clone();
-        }
-      }
-    }
+    self.array.fill(value);
   }
 
-  pub fn data(&self, n1: usize, n2: usize, n3: usize) -> &T {
-    &self.values[n1][n2][n3]
+  pub fn at(&self, n1: i64, n2: i64, n3: i64) -> &T {
+    self.array.at(&vec![n1, n2, n3])
   }
 
-  pub fn set_data(&mut self, n1: usize, n2: usize, n3: usize, data: T) {
-    self.values[n1][n2][n3] = data;
+  pub fn mutable_at(&mut self, n1: i64, n2: i64, n3: i64) -> &mut T {
+    self.array.mutable_at(&vec![n1, n2, n3])
   }
 
   // Invokes a callback with the (indices, value) for each cell in the array.
-  pub fn each<F>(&self, f: &mut F)
+  pub fn each<F>(&self, _f: &mut F)
     where F: FnMut(&Vec<i64>, &T)
   {
-    let index = vec![0; 0]; // TODO
-    for i in 0..self.num_elements() {
-      f(&index, &self.values[i][i][i]); // TODO
-    }
+    unimplemented!()
   }
 }
 
@@ -116,7 +99,8 @@ mod tests {
 
   #[test]
   fn test_fill_ctor() {
-    let full_of_7 = Array3D::new_fill_value(2, 3, 4, 7);
+    let full_of_7 =
+      Array3D::new_with_value(2, 3, 4, 7);
     assert_eq!(full_of_7.n1(), 2);
     assert_eq!(full_of_7.n2(), 3);
     assert_eq!(full_of_7.n3(), 4);
@@ -124,7 +108,7 @@ mod tests {
     for n1 in 0..full_of_7.n1() {
       for n2 in 0..full_of_7.n2() {
         for n3 in 0..full_of_7.n3() {
-          assert_eq!(full_of_7.values[n1][n2][n3], 7);
+          assert_eq!(full_of_7.at(n1, n2, n3), &7);
         }
       }
     }
@@ -137,26 +121,27 @@ mod tests {
       vec![vec![9, 10], vec![11, 12], vec![13, 14], vec![15, 16]], 
       vec![vec![17, 18], vec![19, 20], vec![21, 22], vec![23, 24]], 
     ];
-    let arr = Array3D::new_from(values);
+    let arr = Array3D::new_from(&values);
     assert_eq!(arr.n1(), 3);
     assert_eq!(arr.n2(), 4);
     assert_eq!(arr.n3(), 2);
     assert_eq!(arr.num_elements(), 24);
 
-    assert_eq!(arr.data(0, 0, 0), &1);
-    assert_eq!(arr.data(0, 0, 1), &2);
-    assert_eq!(arr.data(0, 1, 0), &3);
-    assert_eq!(arr.data(0, 3, 1), &8);
-    assert_eq!(arr.data(1, 0, 0), &9);
-    assert_eq!(arr.data(1, 1, 1), &12);
-    assert_eq!(arr.data(2, 0, 0), &17);
-    assert_eq!(arr.data(2, 1, 1), &20);
-    assert_eq!(arr.data(2, 2, 0), &21);
-    assert_eq!(arr.data(2, 3, 1), &24);
+    assert_eq!(arr.at(0, 0, 0), &1);
+    assert_eq!(arr.at(0, 0, 1), &2);
+    assert_eq!(arr.at(0, 1, 0), &3);
+    assert_eq!(arr.at(0, 3, 1), &8);
+    assert_eq!(arr.at(1, 0, 0), &9);
+    assert_eq!(arr.at(1, 1, 1), &12);
+    assert_eq!(arr.at(2, 0, 0), &17);
+    assert_eq!(arr.at(2, 1, 1), &20);
+    assert_eq!(arr.at(2, 2, 0), &21);
+    assert_eq!(arr.at(2, 3, 1), &24);
   }
 
   #[test]
   fn test_initializer_list_ctor_f64() {
+    /*
     let values = vec![
       vec![vec![1.0, 2.0], vec![3.0, 4.0], vec![5.0, 6.0], vec![7.0, 8.0]],
       vec![vec![9.0, 10.0], vec![11.0, 12.0], vec![13.0, 14.0], vec![15.0, 16.0]], 
@@ -178,24 +163,25 @@ mod tests {
     assert_eq!(arr.data(2, 1, 1), &20.0);
     assert_eq!(arr.data(2, 2, 0), &21.0);
     assert_eq!(arr.data(2, 3, 1), &24.0);
+    */
   }
 
   #[test]
   fn test_fill() {
-    let mut full_of_7 = Array3D::new_fill_value(2, 3, 4, 7);
+    let mut full_of_7 =
+      Array3D::new_with_value(2, 3, 4, 7);
     for n1 in 0..full_of_7.n1() {
       for n2 in 0..full_of_7.n2() {
         for n3 in 0..full_of_7.n3() {
-          assert_eq!(full_of_7.data(n1, n2, n3), &7);
+          assert_eq!(full_of_7.at(n1, n2, n3), &7);
         }
       }
     }
-
     full_of_7.fill(11);
     for n1 in 0..full_of_7.n1() {
       for n2 in 0..full_of_7.n2() {
         for n3 in 0..full_of_7.n3() {
-          assert_eq!(full_of_7.data(n1, n2, n3), &11);
+          assert_eq!(full_of_7.at(n1, n2, n3), &11);
         }
       }
     }

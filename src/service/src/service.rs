@@ -837,7 +837,7 @@ impl<'backend> Service<'backend> {
     }
 
     let mut device_assignment = DeviceAssignment::new(
-      self.options.number_of_replicas() as usize, 1);
+      self.options.number_of_replicas(), 1);
     for replica in 0..replicas.len() {
       device_assignment.set_data(
         replica, 0, replicas[replica].device_ordinal());

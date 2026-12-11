@@ -4,7 +4,7 @@ use std::fmt::Debug;
 
 use crate::shape::Shape;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Entry {
   node_id: usize,
   children_start_id: i64,
@@ -18,7 +18,7 @@ impl Entry {
 }
 
 // Index table for TupleTree.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct IndexTable {
   entries: Option<Vec<Entry>>
 }
@@ -407,7 +407,7 @@ impl<T> Node<T> where T: Default {
 //       in pre-order.
 //     - `leaf_begin()`/`leaf_end()` (and `leaves()`): Iterate only over nodes
 //       for which `IsLeaf()` is true (i.e., nodes with no children).
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TupleTree<T> {
   pub nodes: Vec<(Vec<i64>, T)>,
   index_table: IndexTable

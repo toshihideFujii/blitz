@@ -1,6 +1,54 @@
 
 #![allow(dead_code)]
 
+pub struct StackFrameId {
+  value: i64
+}
+
+impl StackFrameId {
+  pub fn new() -> Self {
+    StackFrameId { value: 0 }
+  }
+}
+
+// Describes a stack frame.
+pub struct HloStackFrame {
+  file_name: String,
+  function_name: String,
+  line: i64,
+  column: i64,
+  end_line: i64,
+  end_column: i64,
+  parent_frame_id: StackFrameId
+}
+
+impl HloStackFrame {
+  pub fn new() -> Self {
+    HloStackFrame {
+      file_name: String::new(),
+      function_name: String::new(),
+      line: 0,
+      column: 0,
+      end_line: 0,
+      end_column: 0,
+      parent_frame_id: StackFrameId::new()
+    }
+  }
+
+  pub fn empty(&self) -> bool {
+    self.line == 0 && self.column == 0 && self.end_line == 0 &&
+    self.end_column == 0 && self.file_name.is_empty() &&
+    self.function_name.is_empty()
+  }
+
+  pub fn absl_stringify() {
+    unimplemented!()
+  }
+}
+
+// Wrapper class for HloModuleMetadataProto to avoid allowing callers to mutate
+// arbitrary fields. Specifically, callers cannot set timestamps or ids or
+// set the fields of any pass not currently running.
 #[derive(Clone, PartialEq)]
 pub struct HloModuleMetadata {
   next_pass_id: i64

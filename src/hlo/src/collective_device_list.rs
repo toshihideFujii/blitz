@@ -16,7 +16,7 @@ pub struct IotaReplicaGroupList {
 impl IotaReplicaGroupList {
   pub fn new(num_replica_groups: i64, num_devices_per_group: i64) -> Self {
     IotaReplicaGroupList {
-      iota_tile_assignment: IotaTileAssignment::new(
+      iota_tile_assignment: IotaTileAssignment::new_1d(
         &vec![num_replica_groups, num_devices_per_group]),
       num_replica_groups: num_replica_groups,
       num_devices_per_group: num_devices_per_group

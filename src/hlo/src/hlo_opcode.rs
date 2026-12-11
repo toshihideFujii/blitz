@@ -1,4 +1,4 @@
-#![allow(dead_code)]
+use crate::call_graph::CallContext;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum HloOpcode {
@@ -39,6 +39,7 @@ pub enum HloOpcode {
   CollectivePermute,
   CollectivePermuteDone,
   CollectivePermuteStart,
+  CollectiveReduce,
   Compare,
   Complex,
   Concatenate,
@@ -107,6 +108,7 @@ pub enum HloOpcode {
   RoundNearestAfz,
   RoundNearestEven,
   Rsqrt,
+  Scan,
   Scatter,
   Select,
   SelectAndScatter,
@@ -174,6 +176,7 @@ pub fn hlo_opcode_string(opcode: &HloOpcode) -> String {
     HloOpcode::CollectivePermute => "collective-permute".to_string(),
     HloOpcode::CollectivePermuteDone => "collective-permute-done".to_string(),
     HloOpcode::CollectivePermuteStart => "collective-permute-start".to_string(),
+    HloOpcode::CollectiveReduce => "collective-reduce".to_string(),
     HloOpcode::Compare => "compare".to_string(),
     HloOpcode::Complex => "complex".to_string(),
     HloOpcode::Concatenate => "concatenate".to_string(),
@@ -242,6 +245,7 @@ pub fn hlo_opcode_string(opcode: &HloOpcode) -> String {
     HloOpcode::RoundNearestAfz => "round-nearest-afz".to_string(),
     HloOpcode::RoundNearestEven => "round-nearest-even".to_string(),
     HloOpcode::Rsqrt => "rsqrt".to_string(),
+    HloOpcode::Scan => "scan".to_string(),
     HloOpcode::Scatter => "scatter".to_string(),
     HloOpcode::Select => "select".to_string(),
     HloOpcode::SelectAndScatter => "select-and-scatter".to_string(),
@@ -559,8 +563,141 @@ pub fn hlo_opcode_is_variadic(opcode: &HloOpcode) -> bool {
 }
 
 // Returns the arity of opcode or nullopt for variadic opcodes.
-pub fn hlo_opcode_arity(_opcode: &HloOpcode) -> Option<i8> {
-  unimplemented!()
+pub fn hlo_opcode_arity(opcode: &HloOpcode) -> Option<i64> {
+  match opcode {
+    HloOpcode::Abs => Some(1),
+    HloOpcode::Acos => Some(1),
+    HloOpcode::Acosh => Some(1),
+    HloOpcode::Add => Some(2),
+    HloOpcode::AddDependency => Some(2),
+    HloOpcode::AfterAll => Some(-1),
+    HloOpcode::AllGather => Some(-1),
+    HloOpcode::AllGatherDone => Some(1),
+    HloOpcode::AllGatherStart => Some(-11),
+    HloOpcode::AllReduce => Some(-1),
+    HloOpcode::AllReduceDone => Some(1),
+    HloOpcode::AllReduceStart => Some(1),
+    HloOpcode::AllToAll => Some(-1),
+    HloOpcode::And => Some(2),
+    HloOpcode::Asin => Some(1),
+    HloOpcode::Asinh => Some(1),
+    HloOpcode::AsyncDone => Some(1),
+    HloOpcode::AsyncStart => Some(-1),
+    HloOpcode::AsyncUpdate => Some(-1),
+    HloOpcode::Atan2 => Some(2),
+    HloOpcode::Atanh => Some(1),
+    HloOpcode::BatchNormGrad => Some(5),
+    HloOpcode::BatchNormInference => Some(5),
+    HloOpcode::BatchNormTraining => Some(3),
+    HloOpcode::Bitcast => Some(1),
+    HloOpcode::BitcastConvert => Some(1),
+    HloOpcode::Broadcast => Some(1),
+    HloOpcode::Call => Some(-1),
+    HloOpcode::Cbrt => Some(1),
+    HloOpcode::Ceil => Some(1),
+    HloOpcode::Cholsky => Some(1),
+    HloOpcode::Clamp => Some(3),
+    HloOpcode::Clz => Some(1),
+    HloOpcode::CollectiveBroadcast => Some(-1),
+    HloOpcode::CollectivePermute => Some(-1),
+    HloOpcode::CollectivePermuteDone => Some(1),
+    HloOpcode::CollectivePermuteStart => Some(-1),
+    HloOpcode::CollectiveReduce => Some(-1),
+    HloOpcode::Compare => Some(2),
+    HloOpcode::Complex => Some(2),
+    HloOpcode::Concatenate => Some(-1),
+    HloOpcode::Conditional => Some(-1),
+    HloOpcode::Constant => Some(0),
+    HloOpcode::Convert => Some(1),
+    HloOpcode::Convolution => Some(-1),
+    HloOpcode::Copy => Some(1),
+    HloOpcode::CopyDone => Some(1),
+    HloOpcode::CopyStart => Some(1),
+    HloOpcode::Cos => Some(1),
+    HloOpcode::Cosh => Some(1),
+    HloOpcode::CustomCall => Some(-1),
+    HloOpcode::Divide => Some(2),
+    HloOpcode::Domain => Some(1),
+    HloOpcode::Dot => Some(-1),
+    HloOpcode::DynamicReshape => Some(-1),
+    HloOpcode::DynamicSlice => Some(-1),
+    HloOpcode::DynamicUpdateSlice => Some(-1),
+    HloOpcode::Erf => Some(1),
+    HloOpcode::Exp => Some(1),
+    HloOpcode::Expm1 => Some(1),
+    HloOpcode::Fft => Some(1),
+    HloOpcode::Floor => Some(1),
+    HloOpcode::Fusion => Some(-1),
+    HloOpcode::Gather => Some(2),
+    HloOpcode::GetDimensionSize => Some(1),
+    HloOpcode::GetTupleElement => Some(1),
+    HloOpcode::Imag => Some(1),
+    HloOpcode::Infeed => Some(1),
+    HloOpcode::Iota => Some(0),
+    HloOpcode::IsFinite => Some(1),
+    HloOpcode::Log => Some(1),
+    HloOpcode::Log1p => Some(1),
+    HloOpcode::Logistic => Some(1),
+    HloOpcode::Map => Some(-1),
+    HloOpcode::Maximum => Some(2),
+    HloOpcode::Minimum => Some(2),
+    HloOpcode::Multiply => Some(2),
+    HloOpcode::Negate => Some(1),
+    HloOpcode::Not => Some(1),
+    HloOpcode::OptimizationBarrier => Some(1),
+    HloOpcode::Or => Some(2),
+    HloOpcode::Outfeed => Some(2),
+    HloOpcode::Pad => Some(2),
+    HloOpcode::Parameter => Some(0),
+    HloOpcode::PartitionId => Some(0),
+    HloOpcode::PopulationCount => Some(1),
+    HloOpcode::Power => Some(2),
+    HloOpcode::RaggedAllToAll => Some(6),
+    HloOpcode::RaggedDot => Some(3),
+    HloOpcode::Real => Some(1),
+    HloOpcode::Recv => Some(1),
+    HloOpcode::RecvDone => Some(1),
+    HloOpcode::Reduce => Some(-1),
+    HloOpcode::ReducePrecision => Some(1),
+    HloOpcode::ReduceScatter => Some(-1),
+    HloOpcode::ReduceWindow => Some(-1),
+    HloOpcode::Remainder => Some(2),
+    HloOpcode::ReplicaId => Some(0),
+    HloOpcode::Reshape => Some(1),
+    HloOpcode::Reverse => Some(1),
+    HloOpcode::Rng => Some(-1),
+    HloOpcode::RngBitGenerator => Some(1),
+    HloOpcode::RngGetAndUpdateState => Some(0),
+    HloOpcode::RoundNearestAfz => Some(1),
+    HloOpcode::RoundNearestEven => Some(1),
+    HloOpcode::Rsqrt => Some(1),
+    HloOpcode::Scan => Some(-1),
+    HloOpcode::Scatter => Some(-1),
+    HloOpcode::Select => Some(3),
+    HloOpcode::SelectAndScatter => Some(3),
+    HloOpcode::Send => Some(2),
+    HloOpcode::SendDone => Some(1),
+    HloOpcode::SetDimensionSize => Some(2),
+    HloOpcode::ShiftLeft => Some(2),
+    HloOpcode::ShiftRightArithmetic => Some(2),
+    HloOpcode::ShiftRightLogical => Some(2),
+    HloOpcode::Sign => Some(1),
+    HloOpcode::Sin => Some(1),
+    HloOpcode::Sinh => Some(1),
+    HloOpcode::Slice => Some(1),
+    HloOpcode::Sort => Some(-1),
+    HloOpcode::Sqrt => Some(1),
+    HloOpcode::StochasticConvert => Some(2),
+    HloOpcode::Subtract => Some(2),
+    HloOpcode::Tan => Some(1),
+    HloOpcode::Tanh => Some(1),
+    HloOpcode::TopK => Some(1),
+    HloOpcode::Transpose => Some(1),
+    HloOpcode::TriangularSolve => Some(2),
+    HloOpcode::Tuple => Some(-1),
+    HloOpcode::While => Some(1),
+    HloOpcode::Xor => Some(2),
+  }
 }
 
 // Returns true for kAsyncStart, kAsyncUpdate, kAsyncDone.
@@ -588,6 +725,33 @@ pub fn hlo_opcode_count() -> usize {
   118
 }
 
+pub fn get_instruction_call_context(opcode: &HloOpcode) -> CallContext {
+  match opcode {
+    HloOpcode::Call => return CallContext::ControlFlow,
+    HloOpcode::Conditional => return CallContext::ControlFlow,
+    HloOpcode::While => return CallContext::ControlFlow,
+    HloOpcode::AsyncStart => return CallContext::ControlFlow,
+    HloOpcode::AsyncUpdate => return CallContext::ControlFlow,
+    HloOpcode::AsyncDone => return CallContext::ControlFlow,
+
+    HloOpcode::AllReduce => return CallContext::Embedded,
+    HloOpcode::ReduceScatter => return CallContext::Embedded,
+    HloOpcode::CollectiveReduce => return CallContext::Embedded,
+    HloOpcode::AllReduceStart => return CallContext::Embedded,
+    HloOpcode::Map => return CallContext::Embedded,
+    HloOpcode::Reduce => return CallContext::Embedded,
+    HloOpcode::ReduceWindow => return CallContext::Embedded,
+    HloOpcode::Scan => return CallContext::Embedded,
+    HloOpcode::Scatter => return CallContext::Embedded,
+    HloOpcode::SelectAndScatter => return CallContext::Embedded,
+    HloOpcode::Sort => return CallContext::Embedded,
+    HloOpcode::Fusion => return CallContext::Embedded,
+    HloOpcode::CustomCall => return CallContext::Embedded,
+    
+    _ => return CallContext::None
+  }
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -595,5 +759,58 @@ mod tests {
   #[test]
   fn test_example_usage() {
     assert_eq!(hlo_opcode_string(&HloOpcode::Multiply), "multiply".to_string());
+    assert_eq!(hlo_opcode_arity(&HloOpcode::Add), Some(2));
+  }
+
+  #[test]
+  fn test_opcode_properties_new() {
+    let opcode = HloOpcode::AllToAll;
+    assert_eq!(string_to_hlo_opcode(&hlo_opcode_string(&opcode)), Ok(opcode.clone()));
+    let arity = hlo_opcode_arity(&opcode);
+    if arity.is_some() {
+      assert_eq!(arity, Some(-1));
+    }
+  }
+
+  #[test]
+  fn test_controll_flow_call_context() {
+    assert_eq!(get_instruction_call_context(&HloOpcode::Call),
+      CallContext::ControlFlow);
+    assert_eq!(get_instruction_call_context(&HloOpcode::Conditional),
+      CallContext::ControlFlow);
+    assert_eq!(get_instruction_call_context(&HloOpcode::While),
+      CallContext::ControlFlow);
+    assert_eq!(get_instruction_call_context(&HloOpcode::AsyncStart),
+      CallContext::ControlFlow);
+    assert_eq!(get_instruction_call_context(&HloOpcode::AsyncUpdate),
+      CallContext::ControlFlow);
+    assert_eq!(get_instruction_call_context(&HloOpcode::AsyncDone),
+      CallContext::ControlFlow);
+  }
+
+  #[test]
+  fn test_embedded_call_context() {
+    assert_eq!(get_instruction_call_context(&HloOpcode::AllReduce),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::ReduceScatter),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::AllReduceStart),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::Map),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::Reduce),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::ReduceWindow),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::Scatter),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::SelectAndScatter),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::Sort),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::Fusion),
+      CallContext::Embedded);
+    assert_eq!(get_instruction_call_context(&HloOpcode::CustomCall),
+      CallContext::Embedded);
   }
 }

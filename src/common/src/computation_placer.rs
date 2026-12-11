@@ -11,7 +11,7 @@ pub struct DeviceAssignment {
 }
 
 impl DeviceAssignment {
-  pub fn new(replica_count: usize, computation_count: usize) -> Self {
+  pub fn new(replica_count: i64, computation_count: i64) -> Self {
     DeviceAssignment {
       array: Array2D::new(replica_count, computation_count)
     }

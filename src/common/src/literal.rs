@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 
 use core::f64;
-use std::{any::Any, fmt::Debug, mem::size_of, vec};
+use std::{any::Any, fmt::Debug, hash::Hash, mem::size_of, vec};
 use num::{complex::Complex64, Complex};
 use u4::U4x2;
 
@@ -1749,7 +1749,7 @@ impl Literal {
   }
 
   pub fn populate_from_array_3d<NativeT>(&self, values: Array3D<NativeT>)
-    where NativeT: Default + Clone
+    where NativeT: Debug + Default + Clone + PartialEq + Eq + Hash + ToString
   {
     assert!(LayoutUtil::is_dense_array(self.shape()),
       "Only supported for dense arrays.");
